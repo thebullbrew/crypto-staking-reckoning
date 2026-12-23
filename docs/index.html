@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Staking Reckoning — Blockchain Staking, Counted Honestly</title>
+<meta name="description" content="Blockchain staking, counted honestly — the real yield after inflation, commission, lockup and risk. A demo calculator. Not financial advice.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="theme-color" content="#0a1210">
+<style>
+  :root{
+    --bg:#0a1210; --bg2:#0e1a16; --surface:#122019; --surface2:#16261e;
+    --ink:#f0e7d3; --muted:#a89a7d; --copper:#c08a3e; --copper2:#e0aa54;
+    --line:#2b4234; --bad:#c0563a; --good:#7fae6e; --warn:#d9a441;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:Georgia,'Times New Roman',serif; line-height:1.5;
+    background-image:radial-gradient(ellipse at 50% -10%, #16352a 0%, var(--bg) 55%);}
+  .wrap{max-width:880px; margin:0 auto; padding:28px 18px 60px;}
+  header{text-align:center; padding:26px 10px 8px; border-bottom:3px double var(--copper); margin-bottom:8px;}
+  .kicker{letter-spacing:.35em; text-transform:uppercase; font-size:11px; color:var(--copper2);}
+  h1{font-size:clamp(34px,7vw,54px); font-weight:700; letter-spacing:.02em; margin:8px 0 4px; color:var(--ink);}
+  h1 em{color:var(--copper2); font-style:italic;}
+  .sub{font-style:italic; color:var(--muted); font-size:clamp(14px,2.6vw,17px); max-width:620px; margin:6px auto 14px;}
+  .demo-tag{display:inline-block; border:1px solid var(--copper); color:var(--copper2); padding:2px 12px;
+    font-size:11px; letter-spacing:.25em; text-transform:uppercase; border-radius:2px;}
+  h2{font-size:20px; color:var(--copper2); letter-spacing:.06em; margin:0 0 12px; text-transform:uppercase; font-weight:600;}
+  .card{background:linear-gradient(180deg,var(--surface2),var(--surface)); border:1px solid var(--line);
+    border-top:3px solid var(--copper); padding:20px; margin:18px 0; box-shadow:0 10px 30px rgba(0,0,0,.45);}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px 20px;}
+  @media(max-width:620px){.grid{grid-template-columns:1fr;}}
+  label{display:block; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:5px;}
+  input{width:100%; background:#0a1511; border:1px solid var(--line); color:var(--ink); padding:10px 12px;
+    font-family:Georgia,serif; font-size:17px; border-radius:2px;}
+  input:focus{outline:1px solid var(--copper); border-color:var(--copper);}
+  .hint{font-size:12px; color:var(--muted); font-style:italic; margin-top:4px; text-transform:none; letter-spacing:0;}
+  .seal-wrap{text-align:center; padding:10px 0 2px;}
+  .seal{display:inline-block; border:3px double currentColor; border-radius:50%; width:172px; height:172px;
+    transform:rotate(-7deg); padding:34px 12px 0; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    font-size:19px; line-height:1.25; opacity:.95;}
+  .seal small{display:block; font-size:10px; letter-spacing:.2em; margin-top:6px; font-weight:400;}
+  .seal.good{color:var(--good);} .seal.bad{color:var(--bad);} .seal.warn{color:var(--warn);}
+  .big-yield{text-align:center; margin:14px 0 4px;}
+  .big-yield .num{font-size:clamp(44px,9vw,64px); color:var(--copper2); font-weight:700;}
+  .big-yield .lbl{font-size:12px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted);}
+  .vs-headline{text-align:center; color:var(--muted); font-style:italic; margin-bottom:6px;}
+  table{width:100%; border-collapse:collapse; font-size:15px;}
+  th,td{padding:9px 8px; border-bottom:1px solid var(--line); text-align:right;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--muted); font-size:11px; letter-spacing:.15em; text-transform:uppercase; font-weight:400;}
+  td.win{color:var(--good); font-weight:700;}
+  .rows div{display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dotted var(--line); font-size:15px;}
+  .rows div span:last-child{font-weight:700;}
+  .solver{background:#0a1511; border:1px dashed var(--copper); padding:16px; text-align:center; margin-top:14px;}
+  .solver .num{font-size:34px; color:var(--copper2); font-weight:700;}
+  .note{font-size:13.5px; color:var(--muted); font-style:italic;}
+  .btns{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+  button{background:var(--copper); color:#14100a; border:none; padding:11px 18px; font-family:Georgia,serif;
+    font-size:14px; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; border-radius:2px; font-weight:700;}
+  button.ghost{background:transparent; color:var(--copper2); border:1px solid var(--copper);}
+  button:hover{filter:brightness(1.12);}
+  footer{margin-top:30px; border-top:3px double var(--copper); padding-top:14px; font-size:12.5px; color:var(--muted); text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">The Bull Brew · Crypto Finance Series</div>
+    <h1>The Staking <em>Reckoning</em></h1>
+    <p class="sub">Blockchain staking, counted honestly — the real yield after inflation, commission, lockup and risk.</p>
+    <span class="demo-tag">Demo · Sample Data · Not Financial Advice</span>
+  </header>
+
+  <div class="card">
+    <h2>The Stake</h2>
+    <div class="grid">
+      <div><label>Amount staked (USD value)</label><input id="amt" type="number" min="0" step="any" value="10000"></div>
+      <div><label>Token name</label><input id="token" type="text" value="Sample Token (demo)"></div>
+      <div><label>Headline APY (%)</label><input id="apy" type="number" step="any" value="8"><div class="hint">The number on the brochure.</div></div>
+      <div><label>Token inflation (% / yr)</label><input id="infl" type="number" step="any" value="6"><div class="hint">New supply printed each year dilutes every holder — staker or not.</div></div>
+      <div><label>Validator commission (% of rewards)</label><input id="comm" type="number" step="any" value="10"></div>
+      <div><label>Hold (years)</label><input id="years" type="number" step="any" value="1"></div>
+      <div><label>Slashing chance (% / yr)</label><input id="slashChance" type="number" step="any" value="1"><div class="hint">Odds your validator misbehaves or goes down in a year.</div></div>
+      <div><label>Slashing severity (% of stake lost)</label><input id="slashSev" type="number" step="any" value="20"></div>
+      <div><label>Unbonding / lockup (days)</label><input id="lock" type="number" step="any" value="21"><div class="hint">Days your money cannot move after you ask for it back.</div></div>
+      <div><label>Expected token price change over hold (%)</label><input id="price" type="number" step="any" value="0"><div class="hint">Your assumption, not a prediction. It hits stakers and holders alike.</div></div>
+      <div><label>Benchmark — T-bill / HYSA rate (%)</label><input id="bench" type="number" step="any" value="4.5"><div class="hint">What the boring, liquid, insured road pays.</div></div>
+    </div>
+    <div class="btns">
+      <button id="saveBtn" class="ghost" type="button">Save my numbers</button>
+      <button id="copyBtn" type="button">Copy the reckoning</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>The Reckoning</h2>
+    <div class="seal-wrap"><div class="seal warn" id="seal">—<small>The Staking Reckoning</small></div></div>
+    <div class="big-yield"><div class="num" id="realYield">—</div><div class="lbl">Real yield per year, after inflation</div></div>
+    <p class="vs-headline" id="vsHeadline"></p>
+    <div class="rows">
+      <div><span>Headline APY</span><span id="rHeadline">—</span></div>
+      <div><span>After validator commission</span><span id="rComm">—</span></div>
+      <div><span>Expected slashing drag</span><span id="rSlash">—</span></div>
+      <div><span>Net reward rate (token terms)</span><span id="rNet">—</span></div>
+      <div><span>Token inflation</span><span id="rInfl">—</span></div>
+      <div><span>Days your money is hostage on exit</span><span id="rLock">—</span></div>
+    </div>
+    <div class="solver">
+      <div class="lbl" style="font-size:11px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted);">Break-even APY — what staking must actually pay to beat the benchmark</div>
+      <div class="num" id="beApy">—</div>
+      <div class="note" id="beNote"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Three Roads, Counted in Today's Dollars</h2>
+    <table>
+      <tr><th>Road</th><th>End value (nominal)</th><th>End value (today's $)</th><th>Real gain</th></tr>
+      <tr><td>Stake it</td><td id="tStakeNom">—</td><td id="tStakeReal">—</td><td id="tStakeGain">—</td></tr>
+      <tr><td>Just hold the token</td><td id="tHoldNom">—</td><td id="tHoldReal">—</td><td id="tHoldGain">—</td></tr>
+      <tr><td>T-bill / HYSA benchmark</td><td id="tBenchNom">—</td><td id="tBenchReal">—</td><td id="tBenchGain">—</td></tr>
+    </table>
+    <p class="note" id="edgeNote" style="margin-top:12px;"></p>
+  </div>
+
+  <div class="card">
+    <h2>How the reckoning works</h2>
+    <p class="note" style="font-style:normal; color:var(--ink); font-size:14.5px;">
+      Staking rewards are paid in a token the protocol itself prints. If the headline APY is 8% but the supply inflates 6%,
+      most of your "yield" is just your share of the new printing — every holder who doesn't stake is diluted, and your
+      purchasing-power gain is what's left after inflation, the validator's commission cut, and the expected cost of a
+      slashing event (chance × severity). This tool compounds the net reward over your hold, applies your own price
+      assumption equally to staking and holding, then deflates everything by token inflation so all three roads are
+      counted in today's dollars against a plain T-bill / savings benchmark. The break-even APY solves for the headline
+      rate at which staking's real end value exactly ties the benchmark's.
+    </p>
+  </div>
+
+  <footer>
+    Demo calculator with sample and user-entered figures only. No wallet connects, no funds move, nothing here is a
+    price prediction or financial advice. Do your own reckoning before you stake a cent.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const FIELDS = ["amt","token","apy","infl","comm","years","slashChance","slashSev","lock","price","bench"];
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+const money = v => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:0});
+const pct = (v, d=2) => (v*100).toFixed(d) + "%";
+
+function calc(){
+  const P = Math.max(0, num("amt"));
+  const apy = num("apy")/100, infl = num("infl")/100, comm = Math.min(1, Math.max(0, num("comm")/100));
+  const years = Math.max(0.01, num("years"));
+  const slashDrag = (num("slashChance")/100) * (num("slashSev")/100);
+  const priceMult = 1 + num("price")/100;
+  const bench = num("bench")/100;
+
+  const netReward = apy * (1 - comm) - slashDrag;              // token-terms annual rate
+  const realRate  = (1 + netReward) / (1 + infl) - 1;           // purchasing-power rate
+  const defl = Math.pow(1 + infl, years);
+
+  const stakeNom  = P * Math.pow(1 + netReward, years) * priceMult;
+  const holdNom   = P * priceMult;
+  const benchNom  = P * Math.pow(1 + bench, years);
+  const stakeReal = stakeNom / defl, holdReal = holdNom / defl, benchReal = benchNom / defl;
+
+  // Break-even APY: staking real end == benchmark real end
+  // (1 + APY*(1-comm) - slash)^y * priceMult = (1+bench)^y
+  const target = (1 + bench) / Math.pow(priceMult, 1/years);
+  const beApy = (target - 1 + slashDrag) / Math.max(0.0001, (1 - comm));
+
+  // Seal
+  let seal, cls;
+  if (stakeReal < holdReal)      { seal = "LOCKED LOSS";  cls = "bad"; }
+  else if (realRate <= 0)        { seal = "MIRAGE YIELD"; cls = "bad"; }
+  else if (realRate < 0.015)     { seal = "THIN YIELD";   cls = "warn"; }
+  else if (stakeReal < benchReal){ seal = "BENCH WINS";   cls = "warn"; }
+  else                           { seal = "REAL YIELD";   cls = "good"; }
+
+  const s = $("seal");
+  s.className = "seal " + cls;
+  s.innerHTML = seal + "<small>The Staking Reckoning</small>";
+
+  $("realYield").textContent = pct(realRate);
+  $("vsHeadline").textContent = "The brochure says " + pct(apy, apy*100 % 1 ? 1 : 0) +
+    ". After commission, slashing risk and inflation, the honest number is " + pct(realRate) + " a year.";
+  $("rHeadline").textContent = pct(apy, 1);
+  $("rComm").textContent = pct(apy * (1 - comm), 2);
+  $("rSlash").textContent = "−" + pct(slashDrag, 2) + " / yr expected";
+  $("rNet").textContent = pct(netReward);
+  $("rInfl").textContent = "−" + pct(infl, 1) + " / yr";
+  $("rLock").textContent = num("lock") + " days";
+
+  $("beApy").textContent = pct(beApy, 1);
+  $("beNote").textContent = beApy <= apy
+    ? "Your headline APY clears the bar — staking beats the benchmark on these assumptions."
+    : "Your headline APY falls short — the benchmark's boring " + pct(bench,1) + " wins unless staking pays at least this much.";
+
+  const fill = (nom, real, nEl, rEl, gEl) => { $(nEl).textContent = money(nom); $(rEl).textContent = money(real); $(gEl).textContent = money(real - P); };
+  fill(stakeNom, stakeReal, "tStakeNom","tStakeReal","tStakeGain");
+  fill(holdNom,  holdReal,  "tHoldNom","tHoldReal","tHoldGain");
+  fill(benchNom, benchReal, "tBenchNom","tBenchReal","tBenchGain");
+
+  const edge = stakeReal - benchReal;
+  $("edgeNote").textContent = "Staking vs the benchmark over " + years + (years === 1 ? " year" : " years") +
+    ": " + (edge >= 0 ? "+" : "") + money(edge) + " in today's dollars" +
+    (num("lock") > 0 ? ", and your stake sits locked for " + num("lock") + " days on the way out — a price slide during unbonding is yours to eat." : ".");
+
+  return { seal, realRate, apy, beApy, stakeReal, benchReal };
+}
+
+let last = null;
+function run(){ last = calc(); }
+FIELDS.forEach(id => $(id).addEventListener("input", run));
+
+$("saveBtn").addEventListener("click", () => {
+  const data = {}; FIELDS.forEach(id => data[id] = $(id).value);
+  try { localStorage.setItem("staking-reckoning", JSON.stringify(data)); } catch(e) {}
+  $("saveBtn").textContent = "Saved ✓"; setTimeout(() => $("saveBtn").textContent = "Save my numbers", 1500);
+});
+$("copyBtn").addEventListener("click", () => {
+  if (!last) return;
+  const txt = "The Staking Reckoning — " + $("token").value + ": headline " + pct(num("apy")/100,1) +
+    " APY is really " + pct(last.realRate) + " after inflation, commission and slashing risk. Seal: " + last.seal +
+    ". Break-even APY vs the benchmark: " + pct(last.beApy,1) + ". (Demo calculator — not financial advice.)";
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  $("copyBtn").textContent = "Copied ✓"; setTimeout(() => $("copyBtn").textContent = "Copy the reckoning", 1500);
+});
+
+try {
+  const saved = JSON.parse(localStorage.getItem("staking-reckoning") || "null");
+  if (saved) FIELDS.forEach(id => { if (saved[id] !== undefined) $(id).value = saved[id]; });
+} catch(e) {}
+run();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
